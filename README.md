@@ -1,13 +1,42 @@
-# mirazulislamnahid.com
+<div align="center">
 
-Personal portfolio and blog for **Mirazul Islam Nahid** — a fully static SvelteKit site
-deployed to Cloudflare Pages.
+# Mirazul Islam Nahid · Portfolio
 
-The look is Gruvbox light and Chivo Mono, with paper-like 3D tiles and keycap buttons. The
-home page hero is a small three.js planet whose moons are the main projects. All styling is
-plain CSS in `src/routes/app.css` and each component's own `<style>`; there is no UI library.
+**[mirazulislamnahid.com](https://mirazulislamnahid.com)**
 
-- **Projects** are pulled from the GitHub API **at build time** — no client-side API calls, no rate limits for visitors.
+Software engineer in Dhaka. Projects, writing, research and CV, with every project a moon in orbit.
+
+![Home page: a 3D planet with five project moons above the name Mirazul Islam Nahid](docs/screenshots/home.webp)
+
+</div>
+
+## What's inside
+
+- **A live 3D homepage.** A three.js planet whose moons are the main projects: NightLoom,
+  PlayerKoi, ScrollSense, Verso 2.0 and Ray Tracing. Drag to spin it, click a moon to open the
+  project. It loads after the page is idle; phones, reduced-motion and Save-Data visitors get a
+  still drawing instead.
+- **Project case studies** at `/projects/<slug>`, with the stack, links and the story behind each.
+- **Writing** in plain markdown, with code highlighting and a table of contents.
+- **Research** notes and an **About / CV** page with experience, education and achievements.
+- **A link preview for every page.** Sharing any URL shows its own card: the page title plus the
+  project cover, post cover or a moon in its colour.
+- **Gruvbox light and Chivo Mono**, with paper-like 3D tiles that lean on hover and keycap buttons.
+
+| Projects                                                              | A project page                                              |
+| --------------------------------------------------------------------- | ----------------------------------------------------------- |
+| ![Projects page with tilted 3D cards](docs/screenshots/projects.webp) | ![PlayerKoi case study page](docs/screenshots/project.webp) |
+
+| A blog post                                                            | Phone                                                                             |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| ![Blog post page with a table of contents](docs/screenshots/post.webp) | <img src="docs/screenshots/mobile.webp" alt="Home page on a phone" width="260" /> |
+
+## Built with
+
+SvelteKit 2 (Svelte 5, fully prerendered with `adapter-static`) · three.js · plain CSS ·
+Shiki · Satori + sharp for share cards · Cloudflare Pages via Wrangler.
+
+- **Projects** are pulled from the GitHub API **at build time**, so visitors never call the API.
 - **Blog posts** are markdown files in this repo. Publishing a post is a `git push`.
 - **Contact** is links only. No forms, no backend, no database.
 
@@ -48,7 +77,8 @@ src/
 │   ├── blog.server.ts     ← renders markdown → HTML with Shiki (build-time only)
 │   ├── projects.server.ts ← the build-time GitHub fetch (home, /projects, project pages)
 │   ├── orbit-scene.ts     ← the three.js planet (loaded on demand)
-│   ├── palette.ts         ← accent colours for WebGL (mirror of app.css)
+│   ├── palette.ts         ← accent colours for WebGL and share cards (mirror of app.css)
+│   ├── og.server.ts       ← draws the per-page link-preview cards (build-time only)
 │   ├── actions/tilt.ts    ← gentle hover tilt for 3D tiles
 │   ├── data/
 │   │   └── repos.fallback.json   ← offline snapshot of your GitHub repos
@@ -61,9 +91,12 @@ src/
 │   ├── research/          ← research write-ups from config
 │   ├── blog/              ← post list with tag filter, and [slug] post pages
 │   ├── resume/            ← about, experience, education, achievements, skills, CV
+│   ├── og/[card].png/     ← prerendered share cards, one per page (build/og/*.png)
 │   └── +error.svelte      ← 404 page
 static/
+├── og.png                ← the home page share card (`npm run images`)
 └── Mirazul_Islam_CV.pdf  ← the CV served by the resume page
+docs/screenshots/         ← the images in this README
 ```
 
 ---
@@ -295,7 +328,31 @@ curl -s "https://api.github.com/users/TheRealNightmare/repos?per_page=100&sort=p
 
 ---
 
+## Link previews
+
+Every page has its own 1200×630 share card, so a link pasted into WhatsApp, LinkedIn, X,
+Discord or Slack shows a picture:
+
+| Page                               | Card                                                                             |
+| ---------------------------------- | -------------------------------------------------------------------------------- |
+| Home                               | `static/og.png`, regenerated with `npm run images`                               |
+| Projects, Writing, Research, About | `/og/projects.png`, `/og/blog.png`, `/og/research.png`, `/og/about.png`          |
+| Each project                       | `/og/project-<slug>.png`, using the project cover or a moon in its accent colour |
+| Each post                          | `/og/post-<slug>.png`, using the post's `seoTitle` and cover                     |
+
+They are drawn at build time by `src/routes/og/[card].png/+server.ts`, so new projects and
+posts get one automatically. Open `http://localhost:5173/og/post-<slug>.png` in dev to preview a
+card. Sites cache previews: after a deploy, use the
+[LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/) or the
+[Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) to refresh one.
+
+---
+
 ## Troubleshooting
+
+**`[projects] GitHub fetch failed (GitHub API responded 403)`** means GitHub's limit of 60
+requests an hour without a token was hit. The build carries on with the committed snapshot. To
+use live data, run with a token: `GITHUB_TOKEN=$(gh auth token) npm run dev`.
 
 **Projects page shows a yellow "cached snapshot" banner**
 The GitHub API failed during the build. Usually a rate limit — add `GITHUB_TOKEN` in

@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { site } from '$lib/config';
 	import Seo from '$lib/components/site/seo.svelte';
-	import { absoluteUrl, graph, personJsonLd } from '$lib/seo';
+	import { absoluteUrl, graph, ogCard, personJsonLd } from '$lib/seo';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -14,7 +14,7 @@
 	title={p.title}
 	description={p.description.slice(0, 160)}
 	path="/projects/{p.slug}"
-	image={p.cover ? { src: p.cover, alt: p.coverAlt } : undefined}
+	image={ogCard(`project-${p.slug}`, p.title)}
 	jsonLd={graph(
 		{
 			'@type': 'SoftwareSourceCode',

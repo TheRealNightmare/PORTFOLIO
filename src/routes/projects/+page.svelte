@@ -2,7 +2,7 @@
 	import { site } from '$lib/config';
 	import ProjectCard from '$lib/components/project-card.svelte';
 	import Seo from '$lib/components/site/seo.svelte';
-	import { absoluteUrl, graph } from '$lib/seo';
+	import { absoluteUrl, graph, ogCard } from '$lib/seo';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -18,6 +18,7 @@
 	title="Projects"
 	description="Things {site.name} has built: a chess-playing robot, an OSINT graph tool, a Bengali-English sentiment model, a ray tracer in C and more."
 	path="/projects"
+	image={ogCard('projects', `Projects by ${site.name}`)}
 	jsonLd={graph({
 		'@type': 'CollectionPage',
 		url: absoluteUrl('/projects'),

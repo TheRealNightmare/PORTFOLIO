@@ -4,7 +4,7 @@
 	import Seo from '$lib/components/site/seo.svelte';
 	import PostCard from '$lib/components/post-card.svelte';
 	import { formatDay } from '$lib/format';
-	import { absoluteUrl, graph, personJsonLd } from '$lib/seo';
+	import { absoluteUrl, graph, ogCard, personJsonLd } from '$lib/seo';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -36,9 +36,7 @@
 	description={data.post.seoDescription ?? data.post.summary}
 	path="/blog/{data.post.slug}"
 	type="article"
-	image={data.post.cover
-		? { src: data.post.cover, alt: coverAlt, ...data.post.coverSize }
-		: undefined}
+	image={ogCard(`post-${data.post.slug}`, data.post.title)}
 	jsonLd={graph(
 		{
 			'@type': 'BlogPosting',

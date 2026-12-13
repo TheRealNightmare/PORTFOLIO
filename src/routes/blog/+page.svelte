@@ -3,7 +3,7 @@
 	import { site } from '$lib/config';
 	import Seo from '$lib/components/site/seo.svelte';
 	import { formatMonth } from '$lib/format';
-	import { absoluteUrl, graph, personJsonLd } from '$lib/seo';
+	import { absoluteUrl, graph, ogCard, personJsonLd } from '$lib/seo';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
@@ -18,6 +18,7 @@
 	title="Blog"
 	description="Writing by {site.name} on web development, DevOps and machine learning, from CI/CD pipelines to sentiment models, rebuilt until they make sense."
 	path="/blog"
+	image={ogCard('blog', `Writing by ${site.name}`)}
 	jsonLd={graph({
 		'@type': 'Blog',
 		name: `Blog · ${site.name}`,
