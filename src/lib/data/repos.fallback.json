@@ -1,5 +1,14 @@
 [
 	{
+		"name": "nightloom",
+		"description": "Self-hosted, open-source OSINT tool that maps public information as an interactive investigation graph.",
+		"language": "Python",
+		"stargazers_count": 0,
+		"html_url": "https://github.com/TheRealNightmare/nightloom",
+		"homepage": null,
+		"pushed_at": "2026-12-01T00:00:00Z"
+	},
+	{
 		"name": "PortFolio",
 		"description": "Personal portfolio and blog for me  a fully static SvelteKit site deployed to Cloudflare Pages.",
 		"language": "CSS",

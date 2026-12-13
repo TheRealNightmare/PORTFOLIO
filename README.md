@@ -3,8 +3,9 @@
 Personal portfolio and blog for **Mirazul Islam Nahid** — a fully static SvelteKit site
 deployed to Cloudflare Pages.
 
-Every visual element comes from the [neo-retro](https://neo-retro.zurat.dev/) design system
-(a shadcn-svelte component registry). Nothing on this site uses UI from outside that registry.
+The look is Gruvbox light and Chivo Mono, with paper-like 3D tiles and keycap buttons. The
+home page hero is a small three.js planet whose moons are the main projects. All styling is
+plain CSS in `src/routes/app.css` and each component's own `<style>`; there is no UI library.
 
 - **Projects** are pulled from the GitHub API **at build time** — no client-side API calls, no rate limits for visitors.
 - **Blog posts** are markdown files in this repo. Publishing a post is a `git push`.
@@ -41,28 +42,26 @@ Open **http://localhost:5173**. The dev server hot-reloads on save.
 ```
 src/
 ├── content/blog/          ← your blog posts (.md) — this is the whole CMS
-│   └── building-cicd-pipeline-nuxt-aws.md
 ├── lib/
 │   ├── config.ts          ← ALL your personal info lives here. Edit this file.
 │   ├── blog.ts            ← reads the markdown files, parses frontmatter
 │   ├── blog.server.ts     ← renders markdown → HTML with Shiki (build-time only)
-│   ├── projects.server.ts ← the build-time GitHub fetch (shared by home + projects)
+│   ├── projects.server.ts ← the build-time GitHub fetch (home, /projects, project pages)
+│   ├── orbit-scene.ts     ← the three.js planet (loaded on demand)
+│   ├── palette.ts         ← accent colours for WebGL (mirror of app.css)
+│   ├── actions/tilt.ts    ← gentle hover tilt for 3D tiles
 │   ├── data/
 │   │   └── repos.fallback.json   ← offline snapshot of your GitHub repos
-│   └── components/
-│       ├── site/          ← band / section-title — the page vocabulary
-│       └── ui/            ← neo-retro components. Don't hand-edit these.
+│   └── components/        ← orbit, project card, post card, seo
 ├── routes/
-│   ├── +layout.svelte     ← header, nav, footer, fonts, theme wrapper
-│   ├── app.css            ← fonts + sticker utilities
-│   ├── +page.svelte       ← home / about
-│   ├── projects/
-│   │   └── +page.svelte
-│   ├── blog/
-│   │   ├── +page.svelte     ← post list, search + tag filter
-│   │   └── [slug]/          ← individual post pages
-│   ├── resume/+page.svelte  ← experience, education, skills, contact
-│   └── +error.svelte        ← 404 page
+│   ├── +layout.svelte     ← header, nav, footer, fonts
+│   ├── app.css            ← the design system: colours, tiles, keys, prose
+│   ├── +page.svelte       ← home: orbit, projects, research, writing, about
+│   ├── projects/          ← list with filters, and [slug] pages per project
+│   ├── research/          ← research write-ups from config
+│   ├── blog/              ← post list with tag filter, and [slug] post pages
+│   ├── resume/            ← about, experience, education, achievements, skills, CV
+│   └── +error.svelte      ← 404 page
 static/
 └── Mirazul_Islam_CV.pdf  ← the CV served by the resume page
 ```
@@ -73,29 +72,30 @@ static/
 
 Everything personal lives in **`src/lib/config.ts`**. You should never need to edit a component.
 
-| Export                     | What it controls                                                         |
-| -------------------------- | ------------------------------------------------------------------------ |
-| `site`                     | Your name, role, tagline, location, avatar, and the site's canonical URL |
-| `about`                    | The paragraphs in the About section on the home page                     |
-| `socials`                  | The link buttons in the header footer, home page and resume              |
-| `skills`                   | The skill cards (grouped) on the home and resume pages                   |
-| `experience` / `education` | The resume timeline cards                                                |
-| `projectRepos`             | Which GitHub repos appear on /projects, in order                         |
-| `projectOverrides`         | Custom titles/descriptions/tags for repos                                |
-| `nav`                      | The header navigation links                                              |
+| Export                     | What it controls                                                    |
+| -------------------------- | ------------------------------------------------------------------- |
+| `site`                     | Name, role, location, email, CV path, avatar, canonical URL         |
+| `heroLine` / `aboutShort`  | The line under the name and the About strip on the home page        |
+| `about`                    | The paragraphs on the About page                                    |
+| `socials`                  | The link keys in the footer                                         |
+| `skills`                   | The skill tiles on the About page                                   |
+| `experience` / `education` | The timeline tiles on the About page                                |
+| `achievements`             | The achievement tiles on the About page                             |
+| `research`                 | The /research page and the research cards on the home page          |
+| `projectRepos`             | Which GitHub repos appear on /projects, in order                    |
+| `projectOverrides`         | Title, blurb, kind, accent, moon, story chapters and cover per repo |
+| `nav`                      | The header navigation links                                         |
 
 > Everything in here is real content — there are no placeholders left. Edit `config.ts`
 > and every page that reads from it updates on the next build.
 
 ### Colors
 
-Any `color` field must be a neo-retro palette name:
-`red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`, or the `bright-*` variants.
-Don't use hex codes — the palette changes with the active theme, hex codes don't.
+Any `accent` field is one of `orange`, `aqua`, `yellow`, `blue`, `green`, `red`, `purple`
+or `tan`. They map to the `--c-*` Gruvbox-light properties in `src/routes/app.css` (and to
+`src/lib/palette.ts` for the WebGL planet); change a colour in both places.
 
-**The site is light-only.** The theme picker lists all 127 light themes and defaults to
-`gruvbox-light`. To change the default, edit the first entry of `FavoriteThemes` in
-`src/lib/components/ui/style/favorite-themes.ts`.
+**The site is light-only**, by design.
 
 ---
 
@@ -112,16 +112,18 @@ Don't use hex codes — the palette changes with the active theme, hex codes don
    ];
    ```
 
-3. Optionally give it a nicer title or description in `projectOverrides` (useful because
-   several repos have no description set on GitHub):
+3. Add an entry for it in `projectOverrides` (a repo without one is skipped):
 
    ```ts
    MyNewProject: {
+   	slug: 'my-new-project', // its page lives at /projects/my-new-project
    	title: 'My New Project',
    	blurb: 'What it does, in one sentence.',
+   	kind: 'web',            // drives the filter chips on /projects
+   	accent: 'blue',         // the card edge and its moon colour
+   	moon: true,             // also show it as a moon on the home page (keep it to ~5)
    	highlights: ['Rust', 'CLI'],
-   	color: 'cyan',    // palette name — the card's background
-   	featured: true    // gives it a full-width card
+   	story: [{ heading: 'The idea', body: '…' }]
    }
    ```
 
@@ -324,27 +326,6 @@ The prerenderer is strict: a link to a file that doesn't exist fails the build. 
 
 ---
 
-## Adding more neo-retro components
-
-The registry has ~58 components; only the ones this site uses are installed. To add another:
-
-```bash
-npx shadcn-svelte@1.1.1 add --no-deps
-```
-
-Pick from the list (or pass a name, e.g. `add carousel`). Files land in
-`src/lib/components/ui/`. If the CLI reports missing peer dependencies, install those with
-`npm i` — the message lists them.
-
-The full component reference lives in `.agent/skills/neo-retro-components/SKILL.md`
-(props for every component) and `.agent/skills/neo-retro-common/SKILL.md` (colors, types).
-
-**Keep everything on-system.** Don't introduce another UI library, hand-rolled components that
-duplicate registry ones, or hard-coded hex colors — the whole point of the registry is that
-all 40+ themes in the theme picker keep working.
-
----
-
 ## License
 
 Code: MIT. Blog post content: © Mirazul Islam Nahid.
@@ -353,20 +334,13 @@ Code: MIT. Blog post content: © Mirazul Islam Nahid.
 
 ## Design conventions
 
-The look is a deliberate "arcade / zine" take on neo-retro. If you edit pages, keep to these:
-
-- **Pages are stacks of full-bleed bands**, not one centered column. Use
-  `<Band color="blue">…</Band>` from `src/lib/components/site/` and alternate the colors down
-  the page — that alternation is what stops it looking like a template.
-- **Band grounds are flat colour, no background texture.** Keep them that way; patterned
-  grounds were tried and made the pages look busy.
-- **Never color text with the same palette color as its band.** A `text-red` heading on a
-  `color="red"` band vanishes. Use `text-on-clr` and accent with the `bright-*` ramp.
-- **Card grids**: `class="sticker-grid"` on the container, `class="sticker"` on each card, for
-  the alternating tilt and hover pop. Add `sticker-flat` to any full-width card.
-- **Motion is optional**: everything animated is disabled under `prefers-reduced-motion`, and
-  the hero intro is applied after mount so the page is complete without JavaScript.
-- **Fonts** are self-hosted via fontsource and wired to `--font-display` / `--font-sans` /
-  `--font-mono` in `src/routes/app.css`. Swap the packages there to change them.
-- There's a **Konami code** easter egg in `+layout.svelte` (↑↑↓↓←→←→BA) that tilts everything
-  harder. The footer hints at it.
+- **Gruvbox light only, Chivo Mono only.** Colours come from the custom properties in
+  `app.css`; don't hard-code new hex values in components.
+- **3D tiles**: cards use `.tile` (subtle tilt), `.tile--strong` (project cards) or
+  `.tile--flat` (blog and reading surfaces), with an `edge-<accent>` class for the coloured
+  paper edge. Add `use:tilt` for the gentle hover lean.
+- **Buttons are keys**: `.key`, `.key--dark`, `.key--small`. They sink when pressed.
+- **Phones get no tilt**, only the thick edge. **Reduced motion** turns off tilt, lift and the
+  WebGL orbit (the still SVG drawing is shown instead, as it is without WebGL or with Save-Data).
+- **Text stays HTML.** The orbit's moon labels are real links, so the page is complete and
+  crawlable without JavaScript.

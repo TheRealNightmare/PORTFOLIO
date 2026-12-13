@@ -1,24 +1,16 @@
 <script lang="ts">
-	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
-	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
-
 	import { resolve } from '$app/paths';
 	import { site } from '$lib/config';
-	import Band from '$lib/components/site/band.svelte';
 	import Seo from '$lib/components/site/seo.svelte';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
+	import PostCard from '$lib/components/post-card.svelte';
+	import { formatDay } from '$lib/format';
 	import { absoluteUrl, graph, personJsonLd } from '$lib/seo';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
-	let formattedDate = $derived.by(() => {
-		const d = new Date(data.post.date);
-		return Number.isNaN(d.getTime())
-			? data.post.date
-			: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-	});
+	let formattedDate = $derived(formatDay(data.post.date));
+	const more = $derived([data.prev, data.next].filter((p) => p !== null));
 
 	let postUrl = $derived(absoluteUrl(`/blog/${data.post.slug}`));
 	let coverAlt = $derived(data.post.coverAlt ?? data.post.title);
@@ -73,220 +65,127 @@
 />
 
 <article>
-	<Band color="magenta">
-		<Button
-			href={resolve('/blog')}
-			size="sm"
-			color="white"
-			class="mb-6 font-mono text-xs uppercase"
-		>
-			<ArrowLeftIcon />All posts
-		</Button>
+	<header class="page-head wrap">
+		<a class="back" href={resolve('/blog')}>← All posts</a>
+		<span class="tag">
+			<time datetime={data.post.date}>{formattedDate}</time> · {data.post.readingTime} min read
+			{#each data.post.tags as tag (tag)}<span class="t">#{tag}</span>{/each}
+			{#if data.post.draft}<strong> · draft</strong>{/if}
+		</span>
+		<h1 class="post-title">{data.post.title}</h1>
+		<p class="lede">{data.post.summary}</p>
+	</header>
 
-		<h1
-			class="font-display mb-4 text-[clamp(1.9rem,6vw,3.75rem)] leading-[0.95] tracking-tighter uppercase"
-		>
-			{data.post.title}
-		</h1>
-
-		<p class="max-w-2xl text-base font-bold">{data.post.summary}</p>
-
-		<div class="mt-5 flex flex-wrap items-center gap-2 font-mono text-xs uppercase">
-			<time datetime={data.post.date}>{formattedDate}</time>
-			<span>· {data.post.readingTime} min read</span>
-			{#each data.post.tags as tag (tag)}
-				<Badge color="white" class="font-mono text-[0.65rem]">#{tag}</Badge>
-			{/each}
-			{#if data.post.draft}
-				<Badge color="red" class="font-mono text-[0.65rem]">draft</Badge>
-			{/if}
-		</div>
-	</Band>
-
-	<Band edge={false} innerClass="max-w-3xl">
-		{#if data.post.cover}
-			<img
-				src={data.post.cover}
-				alt={coverAlt}
-				class="mb-8 h-auto w-full border-2 border-border shadow-shadow"
-				width={data.post.coverSize?.width}
-				height={data.post.coverSize?.height}
-				fetchpriority="high"
-			/>
+	<div class="wrap layout">
+		{#if data.post.toc.length > 1}
+			<aside class="toc" aria-label="On this page">
+				<span class="tag">On this page</span>
+				<ol>
+					{#each data.post.toc as item (item.id)}
+						<li><a href="#{item.id}">{item.text}</a></li>
+					{/each}
+				</ol>
+			</aside>
 		{/if}
-		<!-- Rendered from your own markdown at build time. -->
-		<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-		<div class="post-body" bind:this={body}>{@html data.post.html}</div>
-	</Band>
+
+		<div class="col">
+			{#if data.post.cover}
+				<img
+					src={data.post.cover}
+					alt={coverAlt}
+					class="cover"
+					width={data.post.coverSize?.width}
+					height={data.post.coverSize?.height}
+					fetchpriority="high"
+				/>
+			{/if}
+			<!-- Rendered from your own markdown at build time. -->
+			<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+			<div class="prose" bind:this={body}>{@html data.post.html}</div>
+		</div>
+	</div>
 </article>
 
-<Band color="yellow" edge={false} size="sm">
-	<nav class="flex flex-col gap-3 sm:flex-row sm:justify-between" aria-label="More posts">
-		{#if data.prev}
-			<Button
-				href={resolve(`/blog/[slug]`, { slug: data.prev.slug })}
-				color="white"
-				class="font-mono text-xs uppercase sm:max-w-[48%]"
-			>
-				<ArrowLeftIcon /><span class="truncate">{data.prev.title}</span>
-			</Button>
-		{:else}
-			<span></span>
-		{/if}
-		{#if data.next}
-			<Button
-				href={resolve(`/blog/[slug]`, { slug: data.next.slug })}
-				color="white"
-				class="font-mono text-xs uppercase sm:ml-auto sm:max-w-[48%]"
-			>
-				<span class="truncate">{data.next.title}</span><ArrowRightIcon />
-			</Button>
-		{/if}
-	</nav>
-	<p class="mt-6 text-center font-mono text-sm">
-		Liked this? See <a class="font-bold neoretro-link" href={resolve('/projects')}
-			>what I've built</a
-		>
-		or <a class="font-bold neoretro-link" href={resolve('/resume')}>who wrote it</a>.
-	</p>
-</Band>
+{#if more.length}
+	<section class="wrap section" aria-labelledby="more-title">
+		<h2 id="more-title" class="tag center">Keep reading</h2>
+		<div class="grid" style:--min="300px" style:--gap="32px">
+			{#each more as post (post.slug)}
+				<PostCard {post} />
+			{/each}
+		</div>
+	</section>
+{/if}
 
 <style>
-	/* Markdown output styling, built only from neo-retro theme tokens. */
-	.post-body {
-		font-size: 1.0625rem;
+	.back {
+		font-size: 14px;
+		text-decoration: none;
 	}
-
-	.post-body :global(p),
-	.post-body :global(ul),
-	.post-body :global(ol),
-	.post-body :global(blockquote),
-	.post-body :global(pre),
-	.post-body :global(table) {
-		margin-block: 1.15rem;
+	.t {
+		margin-left: 10px;
+		color: var(--c-aqua);
 	}
-
-	.post-body :global(p),
-	.post-body :global(li) {
-		line-height: 1.75;
+	.post-title {
+		font-size: clamp(32px, 4.6vw, 64px);
+		line-height: 1.05;
 	}
-
-	.post-body :global(h2) {
-		text-transform: uppercase;
-		letter-spacing: -0.03em;
+	.layout {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 56px;
+		padding-top: 24px;
+		padding-bottom: 48px;
+		max-width: 1200px;
 	}
-
-	.post-body :global(ul) {
-		list-style: square;
-		padding-left: 1.5rem;
+	.toc {
+		flex: 1 1 220px;
+		max-width: 260px;
+		align-self: flex-start;
+		position: sticky;
+		top: 24px;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
 	}
-
-	.post-body :global(ol) {
-		list-style: decimal;
-		padding-left: 1.5rem;
+	.toc ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		font-size: 13px;
 	}
-
-	.post-body :global(a) {
-		font-weight: 700;
-		text-decoration-line: underline;
-		text-decoration-style: wavy;
-		text-underline-offset: 2px;
-		/* Long bare URLs would otherwise push the page sideways on narrow phones. */
-		overflow-wrap: anywhere;
+	.toc a {
+		color: var(--muted);
+		text-decoration: none;
 	}
-
-	.post-body :global(blockquote) {
-		border: 2px solid var(--color-border);
-		border-left-width: 8px;
-		background: var(--color-yellow);
-		color: var(--color-on-yellow);
-		box-shadow: var(--shadow-shadow);
-		padding: 1rem 1.25rem;
-		font-weight: 700;
+	.toc a:hover {
+		color: var(--c-orange);
 	}
-
-	.post-body :global(img),
-	.post-body :global(video) {
-		border: 2px solid var(--color-border);
-		box-shadow: var(--shadow-shadow);
-		max-width: 100%;
+	.col {
+		flex: 999 1 560px;
+		min-width: 0;
+		max-width: 740px;
+		display: flex;
+		flex-direction: column;
+		gap: 32px;
 	}
-
-	.post-body :global(video) {
-		display: block;
+	.cover {
 		width: 100%;
 		height: auto;
+		border: 1.5px solid var(--ink);
+		border-radius: 18px;
+		box-shadow:
+			3px 4px 0 var(--c-aqua),
+			3px 4px 0 1.5px var(--ink);
 	}
-
-	.post-body :global(figure) {
-		margin-block: 1.75rem;
-	}
-
-	.post-body :global(figcaption) {
-		margin-top: 0.75rem;
-		font-size: 0.875rem;
-		line-height: 1.5;
-		opacity: 0.75;
-	}
-
-	.post-body :global(:not(pre) > code) {
-		border: 2px solid var(--color-border);
-		border-radius: 4px;
-		background: var(--color-bright-white);
-		color: var(--color-on-bright-white);
-		padding: 0.05rem 0.35rem;
-		font-size: 0.875em;
-		font-weight: 600;
-	}
-
-	/* Shiki output — heavier neo-retro frame. */
-	.post-body :global(pre.shiki) {
-		border: 3px solid var(--color-border);
-		box-shadow: 6px 6px 0 0 var(--color-border);
-		border-radius: 4px;
-		padding: 1.15rem;
-		overflow-x: auto;
-		font-size: 0.9rem;
-	}
-
-	.post-body :global(pre.shiki code) {
-		border: none;
-		background: none;
-		padding: 0;
-	}
-
-	/* Site is light-only, so use Shiki's light variant. */
-	.post-body :global(pre.shiki),
-	.post-body :global(pre.shiki span) {
-		color: var(--shiki-light);
-		background-color: var(--shiki-light-bg);
-	}
-
-	.post-body :global(table) {
-		width: 100%;
-		border-collapse: collapse;
-		display: block;
-		overflow-x: auto;
-	}
-
-	.post-body :global(th),
-	.post-body :global(td) {
-		border: 2px solid var(--color-border);
-		padding: 0.5rem 0.75rem;
-		text-align: left;
-	}
-
-	.post-body :global(th) {
-		background: var(--color-cyan);
-		color: var(--color-on-cyan);
-		text-transform: uppercase;
-		font-size: 0.8rem;
-		letter-spacing: 0.05em;
-	}
-
-	.post-body :global(hr) {
-		border: none;
-		border-top: 4px solid var(--color-border);
-		margin-block: 2.5rem;
+	@media (max-width: 900px) {
+		.toc {
+			position: static;
+			max-width: none;
+		}
 	}
 </style>

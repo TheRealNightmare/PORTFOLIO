@@ -1,155 +1,159 @@
 <script lang="ts">
-	import DownloadIcon from '@lucide/svelte/icons/download';
-	import MapPinIcon from '@lucide/svelte/icons/map-pin';
-
-	import { about, education, experience, site, skills, socials } from '$lib/config';
-	import Band from '$lib/components/site/band.svelte';
-	import SectionTitle from '$lib/components/site/section-title.svelte';
+	import { asset } from '$app/paths';
+	import { about, achievements, education, experience, site, skills } from '$lib/config';
+	import { tilt } from '$lib/actions/tilt';
 	import Seo from '$lib/components/site/seo.svelte';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
 	import { absoluteUrl, graph, personJsonLd } from '$lib/seo';
 
 	const timeline = [
-		{ heading: 'Where I work', entries: experience },
-		{ heading: 'Where I studied', entries: education }
+		{ heading: 'Experience', entries: experience },
+		{ heading: 'Education', entries: education }
 	];
 </script>
 
 <Seo
-	title="Resume"
-	description="Resume of {site.name}: {site.role.toLowerCase()} at {site.company}, studying CSE at {education[0]
-		.org}. Laravel, Vue, SvelteKit and PyTorch."
+	title="About and CV"
+	description="About {site.name}: {site.role.toLowerCase()} at {site.company}, CSE at {education[0]
+		.org}. Laravel, React, FastAPI, PyTorch and a chess-playing robot."
 	path="/resume"
 	jsonLd={graph({
 		'@type': 'ProfilePage',
 		url: absoluteUrl('/resume'),
-		name: `Resume · ${site.name}`,
+		name: `About · ${site.name}`,
 		mainEntity: personJsonLd()
 	})}
 />
 
-<Band color="green">
-	<SectionTitle kicker="the résumé" level={1}>Who am I</SectionTitle>
-	<div class="mt-6 max-w-2xl space-y-4 text-base leading-relaxed font-bold">
-		{#each about as paragraph, i (i)}
-			<p>{paragraph}</p>
-		{/each}
-	</div>
-
-	<div class="mt-6 flex flex-wrap gap-2 font-mono text-xs">
-		<Badge color="white"><MapPinIcon />{site.location}</Badge>
-		<Badge color="white">{site.role}</Badge>
-		<Badge color="white" href={site.companyUrl}>@{site.company}</Badge>
-	</div>
-
-	<div class="mt-8 flex flex-wrap gap-3">
-		<!-- `download` needs an explicit filename string: the bare shorthand is a Svelte
-		     prop, so it reaches the <a> as download="true" and saves as true.pdf. -->
-		<Button
-			href="/Mirazul_Islam_CV.pdf"
-			color="yellow"
-			size="lg"
-			download="Mirazul_Islam_CV.pdf"
-			class="font-display uppercase"
-		>
-			<DownloadIcon />Grab the CV
-		</Button>
-		{#each socials as link (link.href)}
-			<Button
-				href={link.href}
-				color="white"
-				size="lg"
-				target={link.href.startsWith('mailto:') ? undefined : '_blank'}
-				rel={link.href.startsWith('mailto:') ? undefined : 'noreferrer'}
-				class="font-display uppercase"
-			>
-				{link.label}
-			</Button>
-		{/each}
-	</div>
-</Band>
-
-<!-- TIMELINE -->
-<Band>
-	{#each timeline as group, gi (group.heading)}
-		<div class:mt-16={gi > 0}>
-			<SectionTitle kicker={`0${gi + 1} / history`}>{group.heading}</SectionTitle>
-
-			<ol class="mt-8 space-y-8 border-l-4 border-border pl-6 sm:pl-8">
-				{#each group.entries as entry (entry.title + entry.org)}
-					<li class="relative">
-						<!-- Node on the line -->
-						<span
-							data-color={entry.color}
-							class="absolute top-2 -left-[calc(1.5rem+0.5rem)] size-4 rounded-full border-4 border-border bg-clr sm:-left-[calc(2rem+0.5rem)]"
-							aria-hidden="true"
-						></span>
-
-						<Card.Root color={entry.color}>
-							<Card.Header>
-								<div class="flex flex-wrap items-baseline justify-between gap-2">
-									<Card.Title class="font-display text-xl tracking-tight uppercase">
-										<h3 class="heading-inherit">{entry.title}</h3>
-									</Card.Title>
-									<Badge color="white" class="font-mono text-[0.65rem] uppercase">
-										{entry.period}
-									</Badge>
-								</div>
-								<Card.Description class="font-mono text-sm">{entry.org}</Card.Description>
-							</Card.Header>
-							<Card.Content>
-								<p class="text-sm leading-relaxed">{entry.description}</p>
-							</Card.Content>
-						</Card.Root>
-					</li>
-				{/each}
-			</ol>
-		</div>
+<header class="page-head wrap">
+	<img class="avatar" src={site.avatar} alt="Portrait of {site.name}" width="180" height="180" />
+	<h1>About me</h1>
+	{#each about as paragraph, i (i)}
+		<p class="intro">{paragraph}</p>
 	{/each}
-</Band>
+	<div class="keys">
+		<a class="key key--dark" href={asset(site.cv)} download>Download CV (PDF)</a>
+		<a class="key" href="mailto:{site.email}">Email me</a>
+	</div>
+</header>
 
-<!-- SKILLS -->
-<Band color="blue">
-	<SectionTitle kicker="03 / the toolbox">What I reach for</SectionTitle>
-	<div class="sticker-grid mt-8 grid gap-6 sm:grid-cols-2">
+{#each timeline as block (block.heading)}
+	<section class="wrap section narrow" aria-labelledby="h-{block.heading}">
+		<h2 id="h-{block.heading}" class="section-title">{block.heading}</h2>
+		{#each block.entries as entry (entry.title + entry.org)}
+			<article class="tile entry" use:tilt={2}>
+				<span class="tag when">{entry.period}</span>
+				<div>
+					<h3>{entry.title}</h3>
+					<p class="org">{entry.org}</p>
+					{#if entry.points.length}
+						<ul>
+							{#each entry.points as point (point)}<li>{point}</li>{/each}
+						</ul>
+					{/if}
+				</div>
+			</article>
+		{/each}
+	</section>
+{/each}
+
+{#if achievements.length}
+	<section class="wrap section" aria-labelledby="h-achievements">
+		<h2 id="h-achievements" class="section-title">Achievements</h2>
+		<div class="grid" style:--min="300px">
+			{#each achievements as item (item.title)}
+				<div class="tile edge-{item.accent} award" use:tilt>
+					<span class="moon-dot" style:--c="var(--c-{item.accent})" aria-hidden="true"></span>
+					<h3>{item.title}</h3>
+					<p class="tag">{item.detail}</p>
+				</div>
+			{/each}
+		</div>
+	</section>
+{/if}
+
+<section class="wrap section" aria-labelledby="h-skills">
+	<h2 id="h-skills" class="section-title">Skills</h2>
+	<div class="grid" style:--min="220px">
 		{#each skills as group (group.group)}
-			<Card.Root color={group.color} class="sticker">
-				<Card.Header>
-					<Card.Title class="font-display text-xl tracking-tight uppercase">
-						<h3 class="heading-inherit">{group.group}</h3>
-					</Card.Title>
-				</Card.Header>
-				<Card.Content class="flex flex-wrap gap-2">
-					{#each group.items as item (item)}
-						<Badge color="white" class="font-mono text-xs">{item}</Badge>
-					{/each}
-				</Card.Content>
-			</Card.Root>
+			<div class="tile skill" use:tilt>
+				<span class="eyebrow">{group.group}</span>
+				<p>{group.items.join(' · ')}</p>
+			</div>
 		{/each}
 	</div>
-</Band>
+</section>
 
-<!-- CONTACT -->
-<Band color="yellow" edge={false} size="lg">
-	<SectionTitle kicker="04 / say hi">Still reading?</SectionTitle>
-	<p class="mt-4 max-w-xl text-base font-bold">
-		Then you probably want to talk. I'm open to interesting work, so pick a link. I read all of
-		them.
-	</p>
-	<div class="mt-8 flex flex-wrap gap-3">
-		{#each socials as link (link.href)}
-			<Button
-				href={link.href}
-				color={link.color}
-				size="lg"
-				target={link.href.startsWith('mailto:') ? undefined : '_blank'}
-				rel={link.href.startsWith('mailto:') ? undefined : 'noreferrer'}
-				class="font-display uppercase"
-			>
-				{link.label}
-			</Button>
-		{/each}
-	</div>
-</Band>
+<style>
+	.avatar {
+		width: 180px;
+		height: 180px;
+		border-radius: 50%;
+		border: 1.5px solid var(--ink);
+		background: var(--panel);
+		box-shadow:
+			6px 8px 0 var(--c-orange),
+			6px 8px 0 1.5px var(--ink);
+		margin-bottom: 8px;
+	}
+	.intro {
+		max-width: 780px;
+		font-size: clamp(17px, 1.8vw, 20px);
+		line-height: 1.7;
+		font-weight: 300;
+	}
+	.page-head .keys {
+		justify-content: center;
+		margin-top: 8px;
+	}
+	.narrow {
+		max-width: 1000px;
+	}
+	.entry {
+		display: grid;
+		grid-template-columns: 170px minmax(0, 1fr);
+		gap: 24px;
+		padding: 26px 30px;
+	}
+	.when {
+		padding-top: 4px;
+	}
+	h3 {
+		font-size: 20px;
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		line-height: 1.3;
+	}
+	.org {
+		font-size: 14px;
+		color: var(--muted);
+		margin-top: 4px;
+	}
+	ul {
+		margin: 12px 0 0;
+		padding-left: 1.1em;
+		font-size: 14px;
+		line-height: 1.65;
+		color: var(--ink-soft);
+	}
+	li + li {
+		margin-top: 6px;
+	}
+	.award {
+		gap: 10px;
+		padding: 24px;
+	}
+	.skill {
+		gap: 8px;
+		padding: 22px;
+	}
+	.skill p {
+		font-size: 15px;
+		line-height: 1.7;
+	}
+	@media (max-width: 620px) {
+		.entry {
+			grid-template-columns: 1fr;
+			gap: 6px;
+		}
+	}
+</style>

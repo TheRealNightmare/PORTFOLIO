@@ -33,7 +33,6 @@ export default ts.config(
 		}
 	},
 	{
-		// Registry-owned components are vendored from neo-retro; don't lint upstream code.
-		ignores: ['src/lib/components/ui/**', 'src/lib/components/copy-button.svelte', 'build/**']
+		ignores: ['build/**']
 	}
 );

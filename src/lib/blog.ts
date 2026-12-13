@@ -17,6 +17,8 @@ export type PostMeta = {
 
 export type Post = PostMeta & {
 	html: string;
+	/** The post's second-level headings, for the "On this page" list. */
+	toc: { id: string; text: string }[];
 	coverSize: { width: number; height: number } | null;
 };
 

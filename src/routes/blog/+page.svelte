@@ -1,70 +1,17 @@
 <script lang="ts">
-	import SearchIcon from '@lucide/svelte/icons/search';
-
 	import { resolve } from '$app/paths';
 	import { site } from '$lib/config';
-	import Band from '$lib/components/site/band.svelte';
-	import SectionTitle from '$lib/components/site/section-title.svelte';
 	import Seo from '$lib/components/site/seo.svelte';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
-	import * as InputGroup from '$lib/components/ui/input-group';
-	import * as Pagination from '$lib/components/ui/pagination';
+	import { formatMonth } from '$lib/format';
 	import { absoluteUrl, graph, personJsonLd } from '$lib/seo';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
-	const PER_PAGE = 6;
-
-	let query = $state('');
-	let activeTag = $state<string | null>(null);
-	let currentPage = $state(1);
-
-	let filtered = $derived(
-		data.posts.filter((post) => {
-			const matchesTag = !activeTag || post.tags.includes(activeTag);
-			const q = query.trim().toLowerCase();
-			const matchesQuery =
-				!q ||
-				post.title.toLowerCase().includes(q) ||
-				post.summary.toLowerCase().includes(q) ||
-				post.tags.some((t) => t.toLowerCase().includes(q));
-			return matchesTag && matchesQuery;
-		})
+	let activeTag: string | null = $state(null);
+	const shown = $derived(
+		activeTag ? data.posts.filter((p) => p.tags.includes(activeTag!)) : data.posts
 	);
-
-	// Reset to the first page whenever the filters change the result set.
-	$effect(() => {
-		void filtered.length;
-		currentPage = 1;
-	});
-
-	let visible = $derived(filtered.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE));
-
-	const cardColors = ['white', 'cyan', 'yellow', 'green', 'blue'] as const;
-
-	function toggleTag(tag: string) {
-		activeTag = activeTag === tag ? null : tag;
-	}
-
-	function clearFilters() {
-		query = '';
-		activeTag = null;
-	}
-
-	/** `/blog-x.webp` → `/blog-x-800.webp`, the smaller copy made by `npm run images`. */
-	function coverVariant(src: string): string {
-		return src.replace(/\.webp$/, '-800.webp');
-	}
-
-	function formatDate(iso: string): string {
-		const d = new Date(iso);
-		return Number.isNaN(d.getTime())
-			? iso
-			: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-	}
 </script>
 
 <Seo
@@ -86,134 +33,110 @@
 	})}
 />
 
-<Band color="magenta">
-	<SectionTitle kicker="the notebook" level={1}>Things I wrote</SectionTitle>
-	<p class="mt-5 max-w-2xl text-base font-bold sm:text-lg">
-		Notes from whatever I'm currently confused about. Mostly web development and machine learning,
-		written the way I'd explain it to myself six months ago.
-	</p>
-</Band>
+<header class="page-head wrap">
+	<span class="eyebrow" style:color="var(--c-aqua)">Writing</span>
+	<h1>Notes from the build</h1>
+	<p class="lede">Long write-ups on what I built, what broke and how I fixed it.</p>
+</header>
 
-<Band edge={false} size="lg">
-	<div class="mb-8 flex flex-col gap-4">
-		<InputGroup.Root class="max-w-sm">
-			<InputGroup.Addon>
-				<SearchIcon />
-			</InputGroup.Addon>
-			<InputGroup.Input
-				placeholder="Search posts…"
-				bind:value={query}
-				aria-label="Search posts"
-				class="font-mono"
-			/>
-		</InputGroup.Root>
-
-		{#if data.tags.length}
-			<div class="flex flex-wrap gap-2">
-				{#each data.tags as tag (tag)}
-					<Button
-						size="sm"
-						color={activeTag === tag ? 'magenta' : 'white'}
-						aria-pressed={activeTag === tag}
-						class="font-mono text-xs uppercase"
-						onclick={() => toggleTag(tag)}
-					>
-						#{tag}
-					</Button>
-				{/each}
-			</div>
-		{/if}
-	</div>
-
-	{#if visible.length === 0}
-		<div class="py-16 text-center">
-			<p class="mb-4 font-mono text-sm">Nothing matches that.</p>
-			<Button color="white" class="font-mono text-xs uppercase" onclick={clearFilters}>
-				Clear the filters
-			</Button>
-		</div>
-	{:else}
-		<div class="sticker-grid grid gap-7">
-			{#each visible as post, i (post.slug)}
-				<Card.Root color={cardColors[i % cardColors.length]} class="sticker">
-					{#if post.cover}
-						<a
-							href={resolve(`/blog/[slug]`, { slug: post.slug })}
-							tabindex="-1"
-							aria-hidden="true"
-							class="mx-6 block border-2 border-border"
-						>
-							<img
-								src={post.cover}
-								srcset="{coverVariant(post.cover)} 800w, {post.cover} 1600w"
-								sizes="(min-width: 1024px) 930px, calc(100vw - 5rem)"
-								alt={post.coverAlt ?? post.title}
-								width="1600"
-								height="900"
-								class="aspect-video w-full max-w-full object-cover"
-								loading={i === 0 ? 'eager' : 'lazy'}
-								decoding="async"
-							/>
-						</a>
-					{/if}
-					<Card.Header>
-						<Card.Title class="font-display text-2xl tracking-tight uppercase">
-							<h2 class="heading-inherit">
-								<a class="neoretro-link" href={resolve(`/blog/[slug]`, { slug: post.slug })}>
-									{post.title}
-								</a>
-							</h2>
-						</Card.Title>
-						<Card.Description class="text-sm leading-relaxed">{post.summary}</Card.Description>
-					</Card.Header>
-					<Card.Footer class="flex-wrap gap-2 font-mono text-xs uppercase">
-						<time datetime={post.date}>{formatDate(post.date)}</time>
-						<span>· {post.readingTime} min</span>
-						{#each post.tags as tag (tag)}
-							<Badge color="white" class="font-mono text-[0.65rem]">#{tag}</Badge>
-						{/each}
-						{#if post.draft}
-							<Badge color="red" class="font-mono text-[0.65rem]">draft</Badge>
-						{/if}
-					</Card.Footer>
-				</Card.Root>
+<section class="wrap section posts" aria-label="Posts">
+	{#if data.tags.length}
+		<div class="keys tags" role="group" aria-label="Filter by tag">
+			<button
+				type="button"
+				class="key key--small"
+				class:key--dark={!activeTag}
+				aria-pressed={!activeTag}
+				onclick={() => (activeTag = null)}>All</button
+			>
+			{#each data.tags as tag (tag)}
+				<button
+					type="button"
+					class="key key--small"
+					class:key--dark={activeTag === tag}
+					aria-pressed={activeTag === tag}
+					onclick={() => (activeTag = activeTag === tag ? null : tag)}>#{tag}</button
+				>
 			{/each}
 		</div>
 	{/if}
 
-	{#if filtered.length > PER_PAGE}
-		<div class="mt-12">
-			<Pagination.Root
-				count={filtered.length}
-				perPage={PER_PAGE}
-				bind:page={currentPage}
-				activeColor="magenta"
-				inactiveColor="white"
-			>
-				{#snippet children({ pages, currentPage: active })}
-					<Pagination.Content>
-						<Pagination.Item>
-							<Pagination.Previous />
-						</Pagination.Item>
-						{#each pages as p (p.key)}
-							{#if p.type === 'ellipsis'}
-								<Pagination.Item>
-									<Pagination.Ellipsis />
-								</Pagination.Item>
-							{:else}
-								<Pagination.Item>
-									<Pagination.Link page={p} isActive={active === p.value}>
-										{p.value}
-									</Pagination.Link>
-								</Pagination.Item>
-							{/if}
-						{/each}
-						<Pagination.Item>
-							<Pagination.Next />
-						</Pagination.Item>
-					</Pagination.Content>
-				{/snippet}
-			</Pagination.Root>
-		</div>
-	{/if}
-</Band>
+	<ol class="list">
+		{#each shown as post (post.slug)}
+			<li>
+				<a
+					class="tile tile--flat edge-aqua row"
+					href={resolve('/blog/[slug]', { slug: post.slug })}
+				>
+					<time class="tag" datetime={post.date}>{formatMonth(post.date)}</time>
+					<div class="body">
+						<h2>{post.title}</h2>
+						<p>{post.summary}</p>
+						{#if post.tags.length}
+							<span class="tags-line">{post.tags.map((t) => `#${t}`).join('  ')}</span>
+						{/if}
+					</div>
+					<span class="tag mins">{post.readingTime} min read</span>
+				</a>
+			</li>
+		{/each}
+	</ol>
+</section>
+
+<style>
+	.posts {
+		max-width: 1080px;
+	}
+	.tags {
+		justify-content: center;
+		gap: 12px;
+	}
+	.list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 18px;
+	}
+	.row {
+		display: grid;
+		grid-template-columns: 100px minmax(0, 1fr) 110px;
+		gap: 28px;
+		align-items: baseline;
+		padding: 28px 32px;
+		border-radius: 18px;
+	}
+	.body {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+	h2 {
+		font-size: clamp(20px, 2.2vw, 26px);
+		font-weight: 600;
+		line-height: 1.3;
+		letter-spacing: -0.02em;
+	}
+	.body p {
+		font-size: 15px;
+		color: var(--ink-soft);
+	}
+	.tags-line {
+		font-size: 13px;
+		color: var(--c-aqua);
+	}
+	.mins {
+		text-align: right;
+	}
+	@media (max-width: 720px) {
+		.row {
+			grid-template-columns: 1fr;
+			gap: 8px;
+			padding: 22px;
+		}
+		.mins {
+			text-align: left;
+		}
+	}
+</style>

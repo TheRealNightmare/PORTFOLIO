@@ -1,161 +1,74 @@
 <script lang="ts">
-	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-	import FileTextIcon from '@lucide/svelte/icons/file-text';
-	import GithubIcon from '@lucide/svelte/icons/github';
-	import StarIcon from '@lucide/svelte/icons/star';
-
-	import { resolve } from '$app/paths';
 	import { site } from '$lib/config';
-	import { absoluteUrl, graph, personJsonLd } from '$lib/seo';
-	import Band from '$lib/components/site/band.svelte';
-	import SectionTitle from '$lib/components/site/section-title.svelte';
+	import ProjectCard from '$lib/components/project-card.svelte';
 	import Seo from '$lib/components/site/seo.svelte';
-	import * as Alert from '$lib/components/ui/alert';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
+	import { absoluteUrl, graph } from '$lib/seo';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
 
-	let totalStars = $derived(data.projects.reduce((sum, p) => sum + p.stars, 0));
+	const kinds = $derived(['all', ...new Set(data.projects.map((p) => p.kind))]);
+	let filter = $state('all');
+	const shown = $derived(
+		filter === 'all' ? data.projects : data.projects.filter((p) => p.kind === filter)
+	);
 </script>
 
 <Seo
 	title="Projects"
-	description="Projects by {site.name}: a Raspberry Pi chess vision system, a Bengali-English sentiment model, a full-stack digital library and more."
+	description="Things {site.name} has built: a chess-playing robot, an OSINT graph tool, a Bengali-English sentiment model, a ray tracer in C and more."
 	path="/projects"
-	jsonLd={graph(
-		{
-			'@type': 'CollectionPage',
-			name: `Projects · ${site.name}`,
-			url: absoluteUrl('/projects'),
-			mainEntity: {
-				'@type': 'ItemList',
-				itemListElement: data.projects.map((project, i) => ({
-					'@type': 'ListItem',
-					position: i + 1,
-					item: {
-						'@type': 'SoftwareSourceCode',
-						name: project.title,
-						description: project.description,
-						codeRepository: project.url,
-						...(project.language && { programmingLanguage: project.language }),
-						author: { '@id': personJsonLd()['@id'] }
-					}
-				}))
-			}
-		},
-		personJsonLd()
-	)}
+	jsonLd={graph({
+		'@type': 'CollectionPage',
+		url: absoluteUrl('/projects'),
+		name: `Projects · ${site.name}`,
+		hasPart: data.projects.map((p) => ({
+			'@type': 'SoftwareSourceCode',
+			name: p.title,
+			description: p.description,
+			codeRepository: p.url,
+			url: absoluteUrl(`/projects/${p.slug}`)
+		}))
+	})}
 />
 
-<Band color="yellow">
-	<SectionTitle kicker="the work" level={1}>Things I built</SectionTitle>
-	<p class="mt-5 max-w-2xl text-base font-bold sm:text-lg">
-		Some of these solve a real problem. Some exist because I wanted to know how something worked and
-		reading about it wasn't enough. Stars and languages come straight from GitHub every time the
-		site rebuilds, so nothing here is inflated.
+<header class="page-head wrap">
+	<span class="eyebrow">Work</span>
+	<h1>Projects</h1>
+	<p class="lede">
+		Hardware, machine learning, web, graphics and security. The big five are the moons on the home
+		page.
 	</p>
-	<div class="mt-6 flex flex-wrap gap-2 font-mono text-xs">
-		<Badge color="white">{data.projects.length} projects</Badge>
-		<Badge color="white"><StarIcon />{totalStars} stars</Badge>
-		<Badge color="white">Data fetched at build time</Badge>
-	</div>
-</Band>
+</header>
 
-<Band edge={false} size="lg">
-	{#if data.stale}
-		<Alert.Root color="red" class="mb-8">
-			<Alert.Title class="font-display uppercase">Showing a cached snapshot</Alert.Title>
-			<Alert.Description>
-				GitHub was unreachable during the last build, so the stars and languages below may be a
-				little out of date. The projects are real either way.
-			</Alert.Description>
-		</Alert.Root>
-	{/if}
-
-	<div class="sticker-grid grid gap-7 sm:grid-cols-2">
-		{#each data.projects as project (project.name)}
-			<Card.Root
-				color={project.color}
-				class="sticker flex h-full flex-col {project.featured ? 'sticker-flat sm:col-span-2' : ''}"
+<section class="wrap section" aria-label="Project list">
+	<div class="keys chips" role="group" aria-label="Filter by kind">
+		{#each kinds as kind (kind)}
+			<button
+				type="button"
+				class="key key--small"
+				class:key--dark={filter === kind}
+				aria-pressed={filter === kind}
+				onclick={() => (filter = kind)}>{kind === 'all' ? 'All' : kind}</button
 			>
-				<Card.Header>
-					<div class="flex flex-wrap items-start justify-between gap-3">
-						<Card.Title
-							class="font-display tracking-tight uppercase {project.featured
-								? 'text-3xl sm:text-4xl'
-								: 'text-2xl'}"
-						>
-							<h2 class="heading-inherit">{project.title}</h2>
-						</Card.Title>
-						{#if project.featured}
-							<Badge color="white" class="font-mono text-[0.65rem] uppercase">Flagship</Badge>
-						{/if}
-					</div>
-					<Card.Description class="leading-relaxed {project.featured ? 'text-base' : 'text-sm'}">
-						{project.description}
-					</Card.Description>
-				</Card.Header>
-
-				<Card.Content class="flex flex-wrap items-start gap-2">
-					{#if project.language}
-						<Badge color="white" class="font-mono text-xs">{project.language}</Badge>
-					{/if}
-					{#if project.stars > 0}
-						<Badge color="white" class="font-mono text-xs"><StarIcon />{project.stars}</Badge>
-					{/if}
-					{#each project.highlights as highlight (highlight)}
-						<Badge color="white" class="font-mono text-[0.65rem] uppercase">{highlight}</Badge>
-					{/each}
-				</Card.Content>
-
-				<Card.Footer class="mt-auto flex-wrap gap-2">
-					<Button
-						href={project.url}
-						size="sm"
-						color="white"
-						target="_blank"
-						rel="noreferrer"
-						class="font-mono text-xs uppercase"
-					>
-						<GithubIcon />Source
-					</Button>
-					{#if project.homepage}
-						<Button
-							href={project.homepage}
-							size="sm"
-							color="white"
-							target="_blank"
-							rel="noreferrer"
-							class="font-mono text-xs uppercase"
-						>
-							<ExternalLinkIcon />Live
-						</Button>
-					{/if}
-					{#if project.post}
-						<Button
-							href={resolve(`/blog/[slug]`, { slug: project.post })}
-							size="sm"
-							color="white"
-							class="font-mono text-xs uppercase"
-						>
-							<FileTextIcon />Read the write-up
-						</Button>
-					{/if}
-				</Card.Footer>
-			</Card.Root>
 		{/each}
 	</div>
+	<div class="grid" style:--min="340px" style:--gap="32px">
+		{#each shown as project (project.slug)}
+			<ProjectCard {project} index={data.projects.indexOf(project)} withCover headingLevel={2} />
+		{/each}
+	</div>
+	{#if data.stale}
+		<p class="tag center">Showing a saved snapshot of GitHub data.</p>
+	{/if}
+</section>
 
-	<p class="mt-12 text-center font-mono text-sm">
-		The rest of the mess lives on
-		<a
-			class="font-bold neoretro-link"
-			href="https://github.com/{site.handle}"
-			target="_blank"
-			rel="noreferrer">github.com/{site.handle}</a
-		>.
-	</p>
-</Band>
+<style>
+	.chips {
+		justify-content: center;
+		text-transform: capitalize;
+	}
+	.chips .key[aria-pressed='true'] {
+		transform: translateY(3px);
+	}
+</style>
