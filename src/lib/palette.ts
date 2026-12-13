@@ -16,3 +16,6 @@ export const ink = '#3c3836';
 export const line = '#d5c4a1';
 export const planet = '#ebdbb2';
 export const paper = '#f9f5d7';
+export const bg = '#fbf1c7';
+export const muted = '#665c54';
+export const inkDeep = '#1d2021';

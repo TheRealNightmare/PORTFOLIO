@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { currentResearch, research, site } from '$lib/config';
 	import { tilt } from '$lib/actions/tilt';
+	import { ogCard } from '$lib/seo';
 	import Seo from '$lib/components/site/seo.svelte';
 </script>
 
@@ -8,6 +9,7 @@
 	title="Research"
 	description="Experiments by {site.name}: sentiment analysis for code-mixed Bengali-English text and an autograd engine rebuilt by hand."
 	path="/research"
+	image={ogCard('research', `Research by ${site.name}`)}
 />
 
 <header class="page-head wrap">

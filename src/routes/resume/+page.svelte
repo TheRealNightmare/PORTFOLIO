@@ -3,7 +3,7 @@
 	import { about, achievements, education, experience, site, skills } from '$lib/config';
 	import { tilt } from '$lib/actions/tilt';
 	import Seo from '$lib/components/site/seo.svelte';
-	import { absoluteUrl, graph, personJsonLd } from '$lib/seo';
+	import { absoluteUrl, graph, ogCard, personJsonLd } from '$lib/seo';
 
 	const timeline = [
 		{ heading: 'Experience', entries: experience },
@@ -16,6 +16,7 @@
 	description="About {site.name}: {site.role.toLowerCase()} at {site.company}, CSE at {education[0]
 		.org}. Laravel, React, FastAPI, PyTorch and a chess-playing robot."
 	path="/resume"
+	image={ogCard('about', `About ${site.name}`)}
 	jsonLd={graph({
 		'@type': 'ProfilePage',
 		url: absoluteUrl('/resume'),

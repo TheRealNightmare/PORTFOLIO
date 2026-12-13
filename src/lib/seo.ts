@@ -49,3 +49,8 @@ export function websiteJsonLd() {
 export function graph(...nodes: object[]) {
 	return { '@context': 'https://schema.org', '@graph': nodes };
 }
+
+/** The generated share card for a page (see src/routes/og/[card].png). */
+export function ogCard(card: string, alt: string) {
+	return { src: `/og/${card}.png`, alt, width: 1200, height: 630 };
+}
