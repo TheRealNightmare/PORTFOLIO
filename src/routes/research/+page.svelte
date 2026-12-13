@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { research, site } from '$lib/config';
+	import { currentResearch, research, site } from '$lib/config';
 	import { tilt } from '$lib/actions/tilt';
 	import Seo from '$lib/components/site/seo.svelte';
 </script>
@@ -15,6 +15,10 @@
 	<h1>Things I wanted to understand</h1>
 	<p class="lede">
 		Smaller experiments where the goal was to learn how something works, not to ship it.
+	</p>
+	<p class="now">
+		<span class="moon-dot" aria-hidden="true"></span>
+		Currently researching {currentResearch.join(' and ')}.
 	</p>
 </header>
 
@@ -59,6 +63,19 @@
 </section>
 
 <style>
+	.now {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		margin-top: 18px;
+		color: var(--c-orange);
+		font-size: 0.95rem;
+	}
+	.now .moon-dot {
+		--c: var(--c-orange);
+		width: 12px;
+		height: 12px;
+	}
 	.survey {
 		gap: 14px;
 		padding: 36px;

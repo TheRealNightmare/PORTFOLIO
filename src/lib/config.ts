@@ -35,14 +35,14 @@ export const site = {
 export const heroLine =
 	'Software engineer. Every moon up there is something I built. Click one, or scroll.';
 
-/** The paragraph in the About strip on the home page. */
-export const aboutShort = `I split my time between full-stack web and Python, and I learn by rebuilding things by hand. Right now I'm a Software Developer at ${site.company} and a teaching assistant at UIU.`;
+/** Topics being researched right now. */
+export const currentResearch = ['computer security', 'evolution simulation'];
 
-/** Paragraphs on the About / résumé page. */
-export const about = [
-	`I'm a software engineer in ${site.location} with four years of web development behind me. Most of what I know came from building the thing badly first, then figuring out why it was bad. That's still the method.`,
-	`My work splits between full-stack web (Laravel, Vue, React, SvelteKit) and Python. When something feels like magic I rebuild it by hand until it doesn't, which is how I ended up writing an autograd engine, training a sentiment model for Bengali-English text and building a chessboard that plays back.`
-];
+/** The line in the About strip on the home page. */
+export const aboutShort = `Software developer at ${site.company}. Teaching assistant at UIU. Full-stack web and Python.`;
+
+/** Lines on the About / résumé page. */
+export const about = [aboutShort, `Currently researching ${currentResearch.join(' and ')}.`];
 
 export type SocialLink = { label: string; href: string };
 
