@@ -41,6 +41,8 @@ export async function getPost(slug: string): Promise<Post | null> {
 	const { meta, body } = found;
 
 	const marked = new Marked({ async: true, gfm: true });
+	const toc: { id: string; text: string }[] = [];
+	const usedIds = new Set<string>();
 
 	// The page already renders the post title as the one <h1>, so a `#` in the
 	// markdown is demoted to <h2> to keep a single top-level heading.
@@ -54,11 +56,10 @@ export async function getPost(slug: string): Promise<Post | null> {
 		async: true,
 		walkTokens: async (token) => {
 			if (token.type !== 'code') return;
-			// Shiki themes mirror the neo-retro light/dark modes.
+			// Matches the site's Gruvbox-light palette.
 			token.text = await codeToHtml(token.text, {
 				lang: isKnownLang(token.lang) ? token.lang! : 'text',
-				themes: { light: 'github-light', dark: 'github-dark' },
-				defaultColor: false
+				theme: 'gruvbox-light-medium'
 			});
 			token.escaped = true;
 		},
@@ -66,6 +67,16 @@ export async function getPost(slug: string): Promise<Post | null> {
 			// walkTokens already produced the full <pre> markup.
 			code({ text }) {
 				return text;
+			},
+			// Section headings get ids so the "On this page" list can link to them.
+			heading({ tokens, depth }) {
+				const inner = this.parser.parseInline(tokens);
+				const text = inner.replace(/<[^>]+>/g, '').replace(/&[^;]+;/g, '');
+				let id = slugify(text) || `section-${toc.length + 1}`;
+				while (usedIds.has(id)) id += '-x';
+				usedIds.add(id);
+				if (depth === 2) toc.push({ id, text });
+				return `<h${depth} id="${id}">${inner}</h${depth}>\n`;
 			}
 		}
 	});
@@ -74,8 +85,18 @@ export async function getPost(slug: string): Promise<Post | null> {
 	return {
 		...meta,
 		html: html as string,
+		toc,
 		coverSize: meta.cover ? webpSize(meta.cover) : null
 	};
+}
+
+function slugify(text: string): string {
+	return text
+		.toLowerCase()
+		.replace(/[^a-z0-9\s-]/g, '')
+		.trim()
+		.replace(/\s+/g, '-')
+		.slice(0, 60);
 }
 
 const KNOWN_LANGS = new Set([

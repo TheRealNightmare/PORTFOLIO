@@ -1,18 +1,23 @@
 import { listPosts } from '$lib/blog';
-import { nav, site } from '$lib/config';
+import { nav, projectOverrides, site } from '$lib/config';
 import type { RequestHandler } from './$types';
 
 export const prerender = true;
 
-/** Every indexable page: the nav targets plus each published post. Drafts never appear. */
+/** Every indexable page: home, the nav targets, each project and each published post. */
 export const GET: RequestHandler = () => {
 	const posts = listPosts();
 	const newest = posts[0]?.date;
 
 	const urls = [
+		{ loc: `${site.url}/`, lastmod: undefined as string | undefined },
 		...nav.map((item) => ({
-			loc: `${site.url}${item.href === '/' ? '/' : item.href}`,
+			loc: `${site.url}${item.href}`,
 			lastmod: item.href === '/blog' ? newest : undefined
+		})),
+		...Object.values(projectOverrides).map((o) => ({
+			loc: `${site.url}/projects/${o.slug}`,
+			lastmod: undefined
 		})),
 		...posts.map((post) => ({ loc: `${site.url}/blog/${post.slug}`, lastmod: post.date }))
 	];

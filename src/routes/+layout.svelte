@@ -1,58 +1,28 @@
 <script lang="ts">
-	// Self-hosted fonts — no runtime request to a font CDN, no layout shift.
-	import '@fontsource/archivo-black';
-	import '@fontsource-variable/space-grotesk';
-	import '@fontsource-variable/jetbrains-mono';
+	// Self-hosted fonts: no request to a font CDN.
+	import '@fontsource/chivo-mono/300.css';
+	import '@fontsource/chivo-mono/400.css';
+	import '@fontsource/chivo-mono/600.css';
+	import '@fontsource/chivo-mono/800.css';
 	import './app.css';
-	// The latin files the first screen needs. Preloaded so they download alongside the
-	// stylesheet instead of after it; Vite dedupes them with the @font-face URLs.
-	import archivoBlack from '@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff2?url';
-	import spaceGrotesk from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
-	import jetbrainsMono from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url';
+	// The weights the first screen needs, preloaded alongside the stylesheet.
+	import chivo400 from '@fontsource/chivo-mono/files/chivo-mono-latin-400-normal.woff2?url';
+	import chivo800 from '@fontsource/chivo-mono/files/chivo-mono-latin-800-normal.woff2?url';
 
-	import MenuIcon from '@lucide/svelte/icons/menu';
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
 
 	import favicon from '$lib/assets/favicon.svg';
 	import { nav, site, socials } from '$lib/config';
-	import { Button } from '$lib/components/ui/button';
-	import * as Sheet from '$lib/components/ui/sheet';
-	import MorseButton from '$lib/components/site/morse-button.svelte';
-	import { ThemeInit } from '$lib/components/ui/style';
 
 	let { children } = $props();
 
-	let mobileOpen = $state(false);
-	let arcade = $state(false);
+	// Name in the middle of the nav, like the design: two links, the name, two links.
+	const left = nav.slice(0, 2);
+	const right = nav.slice(2);
 
 	function isActive(href: string): boolean {
-		return href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
-	}
-
-	// Easter egg: the Konami code cranks everything up a notch.
-	const KONAMI = [
-		'ArrowUp',
-		'ArrowUp',
-		'ArrowDown',
-		'ArrowDown',
-		'ArrowLeft',
-		'ArrowRight',
-		'ArrowLeft',
-		'ArrowRight',
-		'b',
-		'a'
-	];
-	let progress = 0;
-
-	function onKeydown(event: KeyboardEvent) {
-		const expected = KONAMI[progress];
-		const key = expected.length === 1 ? event.key.toLowerCase() : event.key;
-		progress = key === expected ? progress + 1 : key === KONAMI[0] ? 1 : 0;
-		if (progress === KONAMI.length) {
-			progress = 0;
-			arcade = !arcade;
-		}
+		return page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
 	}
 </script>
 
@@ -60,99 +30,104 @@
 	<link rel="icon" href="/favicon.ico" sizes="32x32" />
 	<link rel="icon" href={favicon} type="image/svg+xml" />
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-	{#each [archivoBlack, spaceGrotesk, jetbrainsMono] as font (font)}
+	<meta name="theme-color" content="#fbf1c7" />
+	{#each [chivo400, chivo800] as font (font)}
 		<link rel="preload" href={font} as="font" type="font/woff2" crossorigin="anonymous" />
 	{/each}
 </svelte:head>
 
-<svelte:window onkeydown={onKeydown} />
+<a class="skip-link" href="#main">Skip to content</a>
 
-<ThemeInit>
-	<div class="flex min-h-screen flex-col" class:arcade>
-		<header class="sticky top-0 z-40 neoretro-border-b bg-background">
-			<div class="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-3">
-				<a
-					href={resolve('/')}
-					class="font-display neoretro-focus mr-auto text-lg tracking-tighter uppercase"
-				>
-					{site.shortName}<span class="text-red">_</span>
-				</a>
-
-				<nav class="hidden items-center gap-2 sm:flex" aria-label="Main">
-					{#each nav as item (item.href)}
-						<Button
-							href={item.href}
-							size="sm"
-							color={isActive(item.href) ? item.color : 'white'}
-							aria-current={isActive(item.href) ? 'page' : undefined}
-							class="font-mono text-xs tracking-wider uppercase"
-						>
-							{item.label}
-						</Button>
-					{/each}
-				</nav>
-
-				<MorseButton />
-
-				<Sheet.Root bind:open={mobileOpen}>
-					<Sheet.Trigger class="sm:hidden">
-						{#snippet child({ props })}
-							<Button {...props} size="icon-sm" color="white" aria-label="Open menu">
-								<MenuIcon />
-							</Button>
-						{/snippet}
-					</Sheet.Trigger>
-					<Sheet.Content side="right" color="white" class="w-64">
-						<Sheet.Header>
-							<Sheet.Title class="font-display tracking-tighter uppercase">Menu</Sheet.Title>
-						</Sheet.Header>
-						<nav class="flex flex-col gap-2 px-4 pb-4" aria-label="Mobile">
-							{#each nav as item (item.href)}
-								<Button
-									href={item.href}
-									color={isActive(item.href) ? item.color : 'white'}
-									class="font-mono tracking-wider uppercase"
-									onclick={() => (mobileOpen = false)}
-								>
-									{item.label}
-								</Button>
-							{/each}
-						</nav>
-					</Sheet.Content>
-				</Sheet.Root>
-			</div>
-		</header>
-
-		<main class="flex-1">
-			{@render children?.()}
-		</main>
-
-		<footer data-color="black" class="border-t-4 border-border bg-clr text-on-clr">
-			<div
-				class="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center"
+<header class="site-header">
+	<nav aria-label="Main">
+		{#each left as item (item.href)}
+			<a
+				href={resolve(item.href as '/')}
+				class:active={isActive(item.href)}
+				aria-current={isActive(item.href) ? 'page' : undefined}>{item.label}</a
 			>
-				<div class="mr-auto">
-					<p class="font-display text-xl tracking-tighter uppercase">{site.name}</p>
-					<p class="mt-1 font-mono text-xs opacity-70">
-						{site.location} · built with SvelteKit &amp; neo-retro · © {new Date().getFullYear()}
-					</p>
-					<p class="mt-1 font-mono text-xs opacity-75">psst... try the Konami code.</p>
-				</div>
-				<div class="flex flex-wrap gap-2">
-					{#each socials as link (link.href)}
-						<Button
-							href={link.href}
-							size="sm"
-							color={link.color}
-							target={link.href.startsWith('mailto:') ? undefined : '_blank'}
-							rel={link.href.startsWith('mailto:') ? undefined : 'noreferrer'}
-							class="font-mono text-xs tracking-wider uppercase"
-						>
-							{link.label}
-						</Button>
-					{/each}
-				</div>
-			</div>
-		</footer>
+		{/each}
+		<a href={resolve('/')} class="brand" aria-label="{site.name}, home"
+			>{site.shortName.toLowerCase()}<span>_</span></a
+		>
+		{#each right as item (item.href)}
+			<a
+				href={resolve(item.href as '/')}
+				class:active={isActive(item.href)}
+				aria-current={isActive(item.href) ? 'page' : undefined}>{item.label}</a
+			>
+		{/each}
+	</nav>
+</header>
+
+<main id="main">
+	{@render children?.()}
+</main>
+
+<footer class="site-footer">
+	<span class="muted">Say hello</span>
+	<a class="email" href="mailto:{site.email}">{site.email}</a>
+	<div class="keys">
+		{#each socials as link (link.href)}
+			<!-- External profile links, not app routes. -->
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+			<a class="key key--small" href={link.href} target="_blank" rel="noreferrer">{link.label}</a>
+		{/each}
+		<a class="key key--small key--dark" href={asset(site.cv)} download>Download CV</a>
 	</div>
-</ThemeInit>
+	<span class="fine">© {new Date().getFullYear()} {site.name} · {site.location}</span>
+</footer>
+
+<style>
+	.site-header nav {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-items: center;
+		gap: 8px clamp(16px, 3vw, 40px);
+		padding: 28px 16px 12px;
+		font-size: 14px;
+	}
+	.site-header a {
+		text-decoration: none;
+		padding: 8px 2px;
+	}
+	.site-header a.active {
+		color: var(--c-orange);
+		text-decoration: underline;
+		text-underline-offset: 8px;
+		text-decoration-thickness: 2px;
+	}
+	.brand {
+		font-weight: 800;
+		font-size: 16px;
+	}
+	.brand span {
+		color: var(--c-orange);
+	}
+
+	.site-footer {
+		margin-top: 48px;
+		padding: 80px var(--gutter) 40px;
+		border-top: 1px solid var(--line);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 28px;
+		text-align: center;
+	}
+	.email {
+		font-size: clamp(20px, 3.6vw, 48px);
+		font-weight: 800;
+		letter-spacing: -0.04em;
+		text-decoration: none;
+		overflow-wrap: anywhere;
+	}
+	.site-footer .keys {
+		justify-content: center;
+	}
+	.fine {
+		font-size: 12px;
+		color: var(--muted);
+	}
+</style>

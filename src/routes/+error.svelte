@@ -1,19 +1,8 @@
 <script lang="ts">
-	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
-
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import Band from '$lib/components/site/band.svelte';
-	import { Button } from '$lib/components/ui/button';
 
-	const quips: Record<number, string> = {
-		404: "This page doesn't exist. It might never have. I've checked twice.",
-		500: 'Something broke on my end. Genuinely my fault, not yours.'
-	};
-
-	let quip = $derived(quips[page.status] ?? 'Well, that was unexpected.');
-	// Never reuse the band's own color here, or a digit disappears into the ground.
-	const digitColors = ['text-on-clr', 'text-bright-yellow', 'text-bright-cyan'];
+	const notFound = $derived(page.status === 404);
 </script>
 
 <svelte:head>
@@ -21,26 +10,69 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<Band color="red" size="lg">
-	<p class="mb-4 font-mono text-xs font-bold tracking-[0.3em] uppercase">Error</p>
-
-	<h1 class="font-display mb-6 text-[clamp(5rem,26vw,14rem)] leading-[0.8] tracking-tighter">
-		{#each String(page.status).split('') as digit, i (i)}
-			<span class="inline-block {digitColors[i % digitColors.length]}">{digit}</span>
-		{/each}
-	</h1>
-
-	<p class="max-w-xl text-lg font-bold">{quip}</p>
-	{#if page.error?.message && page.status !== 404}
-		<p class="mt-2 font-mono text-sm opacity-80">{page.error.message}</p>
-	{/if}
-
-	<div class="mt-8 flex flex-wrap gap-3">
-		<Button href={resolve('/')} color="white" size="lg" class="font-display uppercase">
-			<ArrowLeftIcon />Take me home
-		</Button>
-		<Button href={resolve('/projects')} color="yellow" size="lg" class="font-display uppercase">
-			See the work instead
-		</Button>
+<section class="wrap lost">
+	<svg viewBox="0 0 600 400" role="img" aria-label="A planet with an empty orbit">
+		<ellipse
+			cx="300"
+			cy="200"
+			rx="250"
+			ry="78"
+			transform="rotate(-10 300 200)"
+			fill="none"
+			stroke="#d5c4a1"
+			stroke-width="1.5"
+			stroke-dasharray="4 6"
+		/>
+		<circle cx="300" cy="200" r="88" fill="#ebdbb2" stroke="#3c3836" stroke-width="1.5" />
+		<circle cx="270" cy="160" r="16" fill="#f9f5d7" opacity="0.8" />
+		<text x="300" y="214" text-anchor="middle" class="code">{page.status}</text>
+		<circle
+			cx="560"
+			cy="60"
+			r="10"
+			fill="none"
+			stroke="#af3a03"
+			stroke-width="1.5"
+			stroke-dasharray="3 3"
+		/>
+	</svg>
+	<h1>{notFound ? "This moon doesn't exist." : 'Something broke in orbit.'}</h1>
+	<p class="lede">
+		{notFound
+			? 'The page drifted out of orbit, or never had one.'
+			: (page.error?.message ?? 'Well, that was unexpected.')}
+	</p>
+	<div class="keys">
+		<a class="key key--dark" href={resolve('/')}>Back to home</a>
+		<a class="key" href={resolve('/projects')}>See projects</a>
 	</div>
-</Band>
+</section>
+
+<style>
+	.lost {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+		gap: 22px;
+		padding-top: 40px;
+		padding-bottom: 80px;
+	}
+	svg {
+		width: 100%;
+		max-width: 520px;
+		height: auto;
+	}
+	.code {
+		font-family: var(--font);
+		font-size: 44px;
+		font-weight: 800;
+		fill: var(--ink);
+	}
+	h1 {
+		font-size: clamp(30px, 4.6vw, 64px);
+	}
+	.keys {
+		justify-content: center;
+	}
+</style>

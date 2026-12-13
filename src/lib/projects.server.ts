@@ -1,7 +1,7 @@
-import { projectOverrides, projectRepos, site, type PaletteColor } from './config';
+import { projectOverrides, projectRepos, site, type ProjectOverride } from './config';
 import fallbackRepos from './data/repos.fallback.json';
 
-export type Project = {
+export type Project = Required<Pick<ProjectOverride, 'slug' | 'kind' | 'accent'>> & {
 	name: string;
 	title: string;
 	description: string;
@@ -11,8 +11,12 @@ export type Project = {
 	homepage: string | null;
 	pushedAt: string;
 	highlights: string[];
-	featured: boolean;
-	color: PaletteColor;
+	moon: boolean;
+	year: string | null;
+	role: string | null;
+	cover: string | null;
+	coverAlt: string;
+	story: { heading: string; body: string }[];
 	/** Slug of a blog post about this project, if one exists. */
 	post: string | null;
 };
@@ -26,8 +30,6 @@ type GhRepo = {
 	homepage: string | null;
 	pushed_at: string;
 };
-
-const FALLBACK_COLORS: PaletteColor[] = ['green', 'blue', 'magenta', 'cyan', 'yellow', 'red'];
 
 async function fetchRepos(fetch: typeof globalThis.fetch): Promise<GhRepo[]> {
 	const token = process.env.GITHUB_TOKEN;
@@ -45,14 +47,21 @@ async function fetchRepos(fetch: typeof globalThis.fetch): Promise<GhRepo[]> {
 	return (await res.json()) as GhRepo[];
 }
 
+let cache: Promise<{ projects: Project[]; stale: boolean }> | undefined;
+
 /**
  * Runs during `vite build` because every route is prerendered — visitors never hit
  * the GitHub API. Falls back to a committed snapshot so an API outage or a rate
- * limit cannot break a deploy.
+ * limit cannot break a deploy. Memoised so the many prerendered pages share one call.
  */
-export async function loadProjects(
+export function loadProjects(
 	fetch: typeof globalThis.fetch
 ): Promise<{ projects: Project[]; stale: boolean }> {
+	cache ??= build(fetch);
+	return cache;
+}
+
+async function build(fetch: typeof globalThis.fetch) {
 	let repos: GhRepo[];
 	let stale = false;
 
@@ -65,29 +74,38 @@ export async function loadProjects(
 		stale = true;
 	}
 
-	const byName = new Map(repos.map((r) => [r.name, r]));
+	// Repo names are matched case-insensitively; the snapshot fills any gap.
+	const byName = new Map<string, GhRepo>();
+	for (const r of [...(fallbackRepos as GhRepo[]), ...repos]) byName.set(r.name.toLowerCase(), r);
 
-	const projects: Project[] = projectRepos.flatMap((name, i) => {
-		const repo = byName.get(name);
-		if (!repo) {
-			console.warn(`[projects] "${name}" is in projectRepos but was not found on GitHub`);
+	const projects: Project[] = projectRepos.flatMap((name) => {
+		const repo = byName.get(name.toLowerCase());
+		const o = projectOverrides[name];
+		if (!repo || !o) {
+			console.warn(`[projects] "${name}" has no GitHub repo or no override; skipped`);
 			return [];
 		}
-		const override = projectOverrides[name] ?? {};
 		return [
 			{
+				slug: o.slug,
+				kind: o.kind,
+				accent: o.accent,
 				name: repo.name,
-				title: override.title ?? repo.name,
-				description: override.blurb ?? repo.description ?? 'No description yet.',
+				title: o.title ?? repo.name,
+				description: o.blurb ?? repo.description ?? 'No description yet.',
 				language: repo.language,
 				stars: repo.stargazers_count,
 				url: repo.html_url,
 				homepage: repo.homepage || null,
 				pushedAt: repo.pushed_at,
-				highlights: override.highlights ?? [],
-				featured: override.featured ?? false,
-				color: override.color ?? FALLBACK_COLORS[i % FALLBACK_COLORS.length],
-				post: override.post ?? null
+				highlights: o.highlights ?? [],
+				moon: o.moon ?? false,
+				year: o.year ?? null,
+				role: o.role ?? null,
+				cover: o.cover ?? null,
+				coverAlt: o.coverAlt ?? o.title ?? repo.name,
+				story: o.story ?? [],
+				post: o.post ?? null
 			}
 		];
 	});

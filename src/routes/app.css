@@ -1,144 +1,525 @@
 /*
- * Project-level styles layered on top of neo-retro.
- * Registry files under src/lib/components/ui/ stay untouched — everything here
- * either sets a token the system leaves undefined (fonts) or adds a decoration
- * built from tokens the system already owns (borders, shadows, palette colors).
- *
- * This file is NOT compiled by Tailwind: the registry's tailwind.css is the only
- * Tailwind root, and a second root would duplicate the whole theme bundle. So only
- * plain CSS works here — `@theme`, `@utility` and `@apply` are silently shipped
- * to the browser as-is and do nothing.
+ * The whole design system: Gruvbox light, Chivo Mono, and paper-like 3D tiles.
+ * Plain CSS, no framework. Components use these classes and custom properties;
+ * page-specific layout lives in each component's own <style>.
  */
 
-/*
- * Fonts. Unlayered, so these beat the registry's layered theme variables; Tailwind's
- * own `font-sans` / `font-mono` utilities and preflight read the same variables.
- */
 :root {
-	--font-display: 'Archivo Black', 'Arial Black', system-ui, sans-serif;
-	--font-sans: 'Space Grotesk Variable', system-ui, -apple-system, sans-serif;
-	--font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Code', monospace;
+	/* Ground and ink */
+	--bg: #fbf1c7;
+	--bg-soft: #f9f5d7;
+	--panel: #f2e5bc;
+	--line: #d5c4a1;
+	--ink: #3c3836;
+	--ink-soft: #504945;
+	--muted: #665c54;
+	--ink-deep: #1d2021;
+
+	/* Accents (Gruvbox light). `--c-*` names match `Accent` in config.ts. */
+	--c-orange: #af3a03;
+	--c-aqua: #427b58;
+	--c-yellow: #b57614;
+	--c-blue: #076678;
+	--c-green: #79740e;
+	--c-red: #9d0006;
+	--c-purple: #8f3f71;
+	--c-tan: #bdae93;
+
+	--font: 'Chivo Mono', ui-monospace, 'Cascadia Code', Menlo, monospace;
+
+	--radius: 20px;
+	--max: 1280px;
+	--gutter: clamp(20px, 6vw, 88px);
+
+	color-scheme: light;
 }
 
-@layer base {
-	body {
-		font-family: var(--font-sans);
-	}
-
-	h1,
-	h2,
-	h3,
-	h4,
-	h5,
-	h6 {
-		font-family: var(--font-display);
-		letter-spacing: -0.03em;
-		/* Archivo Black ships one heavy weight; don't let `font-black` fake-bold it further. */
-		font-synthesis-weight: none;
-	}
-
-	code,
-	kbd,
-	pre,
-	samp {
-		font-family: var(--font-mono);
-	}
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
 }
 
-/*
- * Sticker cards: the fix for "uniform grid of boxes". Cards sit at small
- * alternating angles and snap straight with a deeper shadow on hover/focus.
+html {
+	scroll-behavior: smooth;
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--ink);
+	font-family: var(--font);
+	font-size: 16px;
+	line-height: 1.6;
+	-webkit-font-smoothing: antialiased;
+}
+
+a {
+	color: inherit;
+	text-underline-offset: 4px;
+}
+a:hover {
+	color: var(--c-orange);
+}
+
+:focus-visible {
+	outline: 3px solid var(--c-orange);
+	outline-offset: 3px;
+	border-radius: 6px;
+}
+
+img,
+video,
+svg {
+	max-width: 100%;
+}
+
+h1,
+h2,
+h3 {
+	font-weight: 800;
+	letter-spacing: -0.04em;
+	line-height: 1.05;
+	margin: 0;
+}
+
+p {
+	margin: 0;
+}
+
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.skip-link {
+	position: absolute;
+	left: 16px;
+	top: -60px;
+	z-index: 100;
+	background: var(--ink);
+	color: var(--bg);
+	padding: 12px 16px;
+	border-radius: 12px;
+}
+.skip-link:focus {
+	top: 16px;
+	color: var(--bg);
+}
+
+/* ---------- Layout ---------- */
+
+.wrap {
+	width: 100%;
+	max-width: var(--max);
+	margin: 0 auto;
+	padding-inline: var(--gutter);
+}
+
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: 36px;
+	padding-block: 56px;
+}
+
+.section-title {
+	font-size: clamp(30px, 3.4vw, 40px);
+	text-align: center;
+}
+
+.eyebrow {
+	font-size: 13px;
+	color: var(--c-orange);
+	letter-spacing: 0.02em;
+}
+
+.lede {
+	font-size: 17px;
+	line-height: 1.7;
+	color: var(--ink-soft);
+}
+
+.muted {
+	color: var(--muted);
+}
+
+.grid {
+	display: grid;
+	gap: var(--gap, 28px);
+	grid-template-columns: repeat(auto-fit, minmax(min(var(--min, 260px), 100%), 1fr));
+}
+
+.center {
+	align-self: center;
+	text-align: center;
+}
+
+/* ---------- 3D tiles ----------
+ * A tile is a card with a thick paper edge: a solid offset shadow in `--edge`,
+ * outlined in ink, plus a soft drop shadow. Three strengths:
+ *   .tile          subtle tilt (most cards)
+ *   .tile--strong  the project cards
+ *   .tile--flat    no tilt, thin edge (blog, reading surfaces)
+ * The `tilt` action adds --rx/--ry on hover for a gentle lean toward the cursor.
  */
-@layer components {
-	.sticker {
-		transition:
-			transform 150ms ease-out,
-			box-shadow 150ms ease-out;
-	}
 
-	/*
-	 * A real <h2>/<h3> inside Card.Title, for the page outline, without the
-	 * registry's heading sizes and margins: it looks exactly like the title around it.
-	 */
-	.heading-inherit {
-		margin: 0;
-		font: inherit;
-		letter-spacing: inherit;
-		text-transform: inherit;
-	}
+.tile {
+	--edge: var(--line);
+	--base-rx: 4deg;
+	--base-ry: -2deg;
+	--rx: 0deg;
+	--ry: 0deg;
+	--lift: 0px;
+	--depth-x: 6px;
+	--depth-y: 7px;
+	--blur: 16px 24px 30px;
 
-	.sticker-grid > *:nth-child(odd) .sticker,
-	.sticker-grid > .sticker:nth-child(odd) {
-		transform: rotate(-1.25deg);
-	}
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	background: var(--bg-soft);
+	border: 1.5px solid var(--ink);
+	border-radius: var(--radius);
+	color: inherit;
+	text-decoration: none;
+	transform: perspective(1400px) rotateX(calc(var(--base-rx) + var(--rx)))
+		rotateY(calc(var(--base-ry) + var(--ry))) translateY(calc(var(--lift) * -1));
+	box-shadow:
+		var(--depth-x) var(--depth-y) 0 var(--edge),
+		var(--depth-x) var(--depth-y) 0 1.5px var(--ink),
+		var(--blur) rgba(60, 56, 54, 0.14);
+	transition:
+		transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+		box-shadow 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	will-change: transform;
+}
 
-	.sticker-grid > *:nth-child(even) .sticker,
-	.sticker-grid > .sticker:nth-child(even) {
-		transform: rotate(1.25deg);
-	}
+a.tile:hover,
+.tile.is-hovered {
+	--lift: 4px;
+	color: inherit;
+	box-shadow:
+		calc(var(--depth-x) + 2px) calc(var(--depth-y) + 4px) 0 var(--edge),
+		calc(var(--depth-x) + 2px) calc(var(--depth-y) + 4px) 0 1.5px var(--ink),
+		var(--blur) rgba(60, 56, 54, 0.2);
+}
 
-	/*
-	 * Wide cards swing a long way vertically at the same angle and would push
-	 * past the content column, so they stay straight and rely on the hover pop.
-	 */
-	.sticker-grid > .sticker-flat,
-	.sticker-grid > *:nth-child(odd) .sticker-flat,
-	.sticker-grid > *:nth-child(even) .sticker-flat,
-	.arcade .sticker-grid > .sticker-flat {
-		transform: none;
-	}
+.tile--strong {
+	--base-rx: 9deg;
+	--base-ry: -5deg;
+	--depth-x: 8px;
+	--depth-y: 10px;
+	--blur: 22px 34px 36px;
+	transform: perspective(1100px) rotateX(calc(var(--base-rx) + var(--rx)))
+		rotateY(calc(var(--base-ry) + var(--ry))) translateY(calc(var(--lift) * -1));
+}
 
-	.sticker:hover,
-	.sticker:focus-within {
-		transform: rotate(0deg) translate(-2px, -2px) !important;
-		box-shadow: 8px 8px 0 0 var(--color-border);
-	}
+.tile--flat {
+	--base-rx: 0deg;
+	--base-ry: 0deg;
+	--depth-x: 3px;
+	--depth-y: 4px;
+	--blur: 8px 12px 18px;
+	transform: translateY(calc(var(--lift) * -1));
+}
+a.tile--flat:hover {
+	--lift: 2px;
+}
 
-	/* Konami mode: everything leans a little harder. */
-	.arcade .sticker-grid > *:nth-child(odd) .sticker,
-	.arcade .sticker-grid > .sticker:nth-child(odd) {
-		transform: rotate(-3.5deg);
-	}
+.edge-orange {
+	--edge: var(--c-orange);
+}
+.edge-aqua {
+	--edge: var(--c-aqua);
+}
+.edge-yellow {
+	--edge: var(--c-yellow);
+}
+.edge-blue {
+	--edge: var(--c-blue);
+}
+.edge-green {
+	--edge: var(--c-green);
+}
+.edge-red {
+	--edge: var(--c-red);
+}
+.edge-purple {
+	--edge: var(--c-purple);
+}
+.edge-tan {
+	--edge: var(--c-tan);
+}
 
-	.arcade .sticker-grid > *:nth-child(even) .sticker,
-	.arcade .sticker-grid > .sticker:nth-child(even) {
-		transform: rotate(3.5deg);
+/* A shaded sphere, used as each project's moon marker. */
+.moon-dot {
+	--c: var(--c-tan);
+	flex: none;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: radial-gradient(circle at 32% 30%, var(--bg) 0, var(--c) 45%, var(--ink) 130%);
+	box-shadow: 2px 4px 6px rgba(60, 56, 54, 0.3);
+}
+
+/* ---------- Keys (buttons) ----------
+ * Buttons look like chunky keycaps: they sit on a 5px edge and sink when pressed.
+ */
+
+.key {
+	--key-edge: var(--line);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 48px;
+	padding: 13px 22px;
+	border: 1.5px solid var(--ink);
+	border-radius: 14px;
+	background: var(--bg-soft);
+	color: var(--ink);
+	font: inherit;
+	font-size: 15px;
+	line-height: 1.2;
+	text-decoration: none;
+	cursor: pointer;
+	box-shadow:
+		0 5px 0 var(--key-edge),
+		0 5px 0 1.5px var(--ink),
+		0 12px 16px rgba(60, 56, 54, 0.12);
+	transition:
+		transform 90ms ease-out,
+		box-shadow 90ms ease-out;
+}
+.key:hover {
+	color: var(--ink);
+	transform: translateY(-1px);
+	box-shadow:
+		0 6px 0 var(--key-edge),
+		0 6px 0 1.5px var(--ink),
+		0 14px 18px rgba(60, 56, 54, 0.16);
+}
+.key:active,
+.key[aria-pressed='true'] {
+	transform: translateY(5px);
+	box-shadow:
+		0 0 0 var(--key-edge),
+		0 0 0 1.5px var(--ink),
+		0 3px 6px rgba(60, 56, 54, 0.12);
+}
+
+.key--dark {
+	--key-edge: var(--ink-deep);
+	background: var(--ink);
+	color: var(--bg);
+	box-shadow:
+		0 5px 0 var(--key-edge),
+		0 12px 16px rgba(60, 56, 54, 0.22);
+}
+.key--dark:hover {
+	color: var(--bg);
+	box-shadow:
+		0 6px 0 var(--key-edge),
+		0 14px 18px rgba(60, 56, 54, 0.24);
+}
+.key--dark:active,
+.key--dark[aria-pressed='true'] {
+	box-shadow:
+		0 0 0 var(--key-edge),
+		0 3px 6px rgba(60, 56, 54, 0.2);
+}
+
+.key--small {
+	min-height: 44px;
+	padding: 10px 16px;
+	font-size: 14px;
+	border-radius: 12px;
+}
+
+.keys {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px;
+}
+
+.tag {
+	font-size: 12px;
+	color: var(--muted);
+}
+
+/* ---------- Picture frames ---------- */
+
+.frame {
+	display: block;
+	width: 100%;
+	height: auto;
+	border: 1.5px solid var(--ink);
+	border-radius: 14px;
+	background: var(--panel);
+	object-fit: cover;
+}
+
+/* ---------- Long-form text (blog posts, rendered from markdown) ---------- */
+
+.prose {
+	font-size: 17px;
+	line-height: 1.8;
+	color: var(--ink-soft);
+}
+.prose > * + * {
+	margin-top: 1.1em;
+}
+.prose h2,
+.prose h3 {
+	color: var(--ink);
+	letter-spacing: -0.03em;
+	scroll-margin-top: 24px;
+}
+.prose h2 {
+	font-size: 28px;
+	font-weight: 600;
+	margin-top: 2em;
+}
+.prose h3 {
+	font-size: 21px;
+	font-weight: 600;
+	margin-top: 1.6em;
+}
+.prose a {
+	color: var(--c-orange);
+}
+.prose strong {
+	color: var(--ink);
+}
+.prose ul,
+.prose ol {
+	padding-left: 1.3em;
+}
+.prose li + li {
+	margin-top: 0.4em;
+}
+.prose img,
+.prose video {
+	display: block;
+	width: 100%;
+	height: auto;
+	border: 1.5px solid var(--ink);
+	border-radius: 14px;
+	box-shadow:
+		3px 4px 0 var(--line),
+		3px 4px 0 1.5px var(--ink);
+}
+.prose figure {
+	margin: 1.6em 0 0;
+}
+.prose figcaption {
+	margin-top: 10px;
+	font-size: 13px;
+	color: var(--muted);
+}
+.prose blockquote {
+	margin: 1.4em 0 0;
+	padding: 16px 20px;
+	background: var(--bg-soft);
+	border: 1.5px solid var(--ink);
+	border-radius: 14px;
+	box-shadow:
+		3px 4px 0 var(--c-aqua),
+		3px 4px 0 1.5px var(--ink);
+}
+.prose :not(pre) > code {
+	font-size: 0.9em;
+	background: var(--panel);
+	padding: 2px 6px;
+	border-radius: 6px;
+}
+.prose pre {
+	overflow-x: auto;
+	padding: 20px 22px;
+	font-size: 14px;
+	line-height: 1.7;
+	border: 1.5px solid var(--ink);
+	border-radius: 14px;
+	box-shadow:
+		3px 4px 0 var(--line),
+		3px 4px 0 1.5px var(--ink);
+}
+.prose pre code {
+	font-family: var(--font);
+}
+.prose table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 15px;
+	display: block;
+	overflow-x: auto;
+}
+.prose th,
+.prose td {
+	text-align: left;
+	padding: 8px 12px;
+	border-bottom: 1px solid var(--line);
+}
+.prose hr {
+	border: 0;
+	border-top: 1px solid var(--line);
+	margin: 2em 0;
+}
+
+/* ---------- Phones and motion preferences ---------- */
+
+/* No tilt on touch screens or narrow viewports: keep only the thick edge. */
+@media (hover: none), (max-width: 640px) {
+	.tile,
+	.tile--strong {
+		--base-rx: 0deg;
+		--base-ry: 0deg;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.sticker {
+	html {
+		scroll-behavior: auto;
+	}
+	.tile,
+	.tile--strong,
+	.tile--flat {
+		--base-rx: 0deg;
+		--base-ry: 0deg;
+		--lift: 0px;
+		transition: none;
+	}
+	.key {
 		transition: none;
 	}
 }
 
-/* The registry has no display-font utility, so it's defined here. */
-@layer utilities {
-	.font-display {
-		font-family: var(--font-display);
-		font-synthesis-weight: none;
-	}
-}
+/* ---------- Page headers ---------- */
 
-/* Hero letters: staggered entrance, applied only after hydration. */
-@keyframes letter-drop {
-	from {
-		opacity: 0;
-		transform: translateY(-0.35em) rotate(-8deg);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0) rotate(0deg);
-	}
+.page-head {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+	gap: 18px;
+	padding-top: 40px;
+	padding-bottom: 24px;
 }
-
-.intro .hero-letter {
-	animation: letter-drop 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
-	animation-delay: calc(var(--i) * 45ms);
+.page-head h1 {
+	font-size: clamp(38px, 5.6vw, 80px);
+	line-height: 1;
+	letter-spacing: -0.05em;
+	max-width: 1000px;
 }
-
-@media (prefers-reduced-motion: reduce) {
-	.intro .hero-letter {
-		animation: none;
-	}
+.page-head .lede {
+	max-width: 640px;
 }

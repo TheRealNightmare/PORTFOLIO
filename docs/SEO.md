@@ -93,8 +93,8 @@ work.
       r/raspberry_pi, r/chess, r/computervision. ScrollSense suits r/LanguageTechnology and
       Bengali NLP groups. Post the project itself with a link to the write-up, and follow each
       subreddit's self-promotion rules.
-- [ ] **Built-with showcases.** Share the site in the Svelte Discord's showcase channel, and check
-      whether the neo-retro registry has a "sites using it" list you can submit to.
+- [ ] **Built-with showcases.** Share the site in the Svelte Discord's showcase channel and in
+      three.js showcase threads.
 - [ ] **Answer questions.** Useful answers on Stack Overflow or GitHub Discussions about Laravel,
       CI/CD on AWS or fine-tuning XLM-R, with the portfolio in your profile. Slow, but compounding.
 

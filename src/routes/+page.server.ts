@@ -6,8 +6,8 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ fetch }) => {
 	const { projects } = await loadProjects(fetch);
 	return {
-		// Featured projects first, then fill to four cards.
-		projects: [...projects].sort((a, b) => Number(b.featured) - Number(a.featured)).slice(0, 4),
+		// The moons in the orbit are also the projects shown on the home page.
+		projects: projects.filter((p) => p.moon),
 		posts: listPosts(dev).slice(0, 3)
 	};
 };
